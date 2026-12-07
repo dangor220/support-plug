@@ -1,0 +1,18 @@
+{
+  "name": "supportplug",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-tenant customer support platform for physical assets",
+  "packageManager": "pnpm@10.24.0",
+  "engines": {
+    "node": ">=26 <27",
+    "pnpm": ">=10.24.0 <11"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
+  }
+}
