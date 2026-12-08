@@ -10,6 +10,9 @@ importers:
 
   apps/api:
     dependencies:
+      dotenv:
+        specifier: ^18.0.10
+        version: 18.0.10
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(postgres@4.2.0)
@@ -26,9 +29,6 @@ importers:
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.11
-      dotenv:
-        specifier: ^18.0.10
-        version: 18.0.10
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
