@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { db, closeDb } from "../../src/db/index.js";
 
@@ -168,10 +168,15 @@ describe("Asset Management integration", () => {
       .from(assets)
       .where(eq(assets.organizationId, identity.organization.id));
 
+    const organizationAssetIds = db
+      .select({ id: assets.id })
+      .from(assets)
+      .where(eq(assets.organizationId, identity.organization.id));
+
     const createdLocations = await db
       .select()
       .from(assetLocations)
-      .where(eq(assetLocations.assetId, seedAsset.id));
+      .where(inArray(assetLocations.assetId, organizationAssetIds));
 
     const createdQrCodes = await db
       .select()
