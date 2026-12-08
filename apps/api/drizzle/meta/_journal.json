@@ -8,6 +8,34 @@
       "when": 1796727081535,
       "tag": "0000_short_hammerhead",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796728574570,
+      "tag": "0001_fine_quasar",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796728807782,
+      "tag": "0002_crazy_oracle",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796728976012,
+      "tag": "0003_woozy_sandman",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796729386407,
+      "tag": "0004_clear_sleeper",
+      "breakpoints": true
     }
   ]
 }
