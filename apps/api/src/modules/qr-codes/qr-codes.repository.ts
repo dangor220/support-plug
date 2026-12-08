@@ -1,6 +1,13 @@
+import { and, eq, isNull } from 'drizzle-orm';
+
 import type { db } from '../../db/index.js';
 
-import { qrCodes } from '../../db/schema/index.js';
+import {
+  assets,
+  assetLocations,
+  organizations,
+  qrCodes,
+} from '../../db/schema/index.js';
 
 type Transaction = Parameters<
   Parameters<typeof db.transaction>[0]
@@ -26,4 +33,41 @@ export async function insertQrCode(
   }
 
   return qrCode;
+}
+
+export async function findPublicQrContext(
+  database: typeof db,
+  publicId: string,
+) {
+  const [result] = await database
+    .select({
+      qrStatus: qrCodes.status,
+      assetName: assets.name,
+      assetCategory: assets.category,
+      assetLifecycleStatus: assets.lifecycleStatus,
+      operationalStatus: assets.operationalStatus,
+      organizationName: organizations.name,
+      organizationStatus: organizations.status,
+      location: assetLocations.location,
+    })
+    .from(qrCodes)
+    .innerJoin(
+      assets,
+      eq(qrCodes.assetId, assets.id),
+    )
+    .innerJoin(
+      organizations,
+      eq(assets.organizationId, organizations.id),
+    )
+    .leftJoin(
+      assetLocations,
+      and(
+        eq(assetLocations.assetId, assets.id),
+        isNull(assetLocations.validUntil),
+      ),
+    )
+    .where(eq(qrCodes.publicId, publicId))
+    .limit(1);
+
+  return result ?? null;
 }
