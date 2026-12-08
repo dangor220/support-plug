@@ -1,0 +1,1 @@
+ALTER TABLE "asset_locations" ADD CONSTRAINT "asset_locations_valid_period_check" CHECK ("asset_locations"."valid_until" IS NULL OR "asset_locations"."valid_until" > "asset_locations"."valid_from");
