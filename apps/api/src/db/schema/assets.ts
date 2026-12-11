@@ -14,20 +14,18 @@ import { sql } from 'drizzle-orm';
 
 import { organizations } from './organizations.js';
 
-export const assetLifecycleStatusEnum = pgEnum(
-  'asset_lifecycle_status',
-  ['ACTIVE', 'INACTIVE', 'ARCHIVED'],
-);
+export const assetLifecycleStatusEnum = pgEnum('asset_lifecycle_status', [
+  'ACTIVE',
+  'INACTIVE',
+  'ARCHIVED',
+]);
 
-export const assetOperationalStatusEnum = pgEnum(
-  'asset_operational_status',
-  [
-    'UNKNOWN',
-    'OPERATIONAL',
-    'OUT_OF_ORDER',
-    'UNDER_MAINTENANCE',
-  ],
-);
+export const assetOperationalStatusEnum = pgEnum('asset_operational_status', [
+  'UNKNOWN',
+  'OPERATIONAL',
+  'OUT_OF_ORDER',
+  'UNDER_MAINTENANCE',
+]);
 
 export const assets = pgTable(
   'assets',
@@ -53,15 +51,11 @@ export const assets = pgTable(
       .notNull()
       .default({}),
 
-    lifecycleStatus: assetLifecycleStatusEnum(
-      'lifecycle_status',
-    )
+    lifecycleStatus: assetLifecycleStatusEnum('lifecycle_status')
       .notNull()
       .default('ACTIVE'),
 
-    operationalStatus: assetOperationalStatusEnum(
-      'operational_status',
-    )
+    operationalStatus: assetOperationalStatusEnum('operational_status')
       .notNull()
       .default('UNKNOWN'),
 
@@ -88,5 +82,10 @@ export const assets = pgTable(
     uniqueIndex('assets_organization_external_id_unique_idx')
       .on(table.organizationId, table.externalId)
       .where(sql`${table.externalId} IS NOT NULL`),
+
+    uniqueIndex('assets_organization_id_unique_idx').on(
+      table.organizationId,
+      table.id,
+    ),
   ],
 );
