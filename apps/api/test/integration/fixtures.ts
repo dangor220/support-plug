@@ -9,6 +9,7 @@ import {
   organizationMemberships,
   organizations,
   qrCodes,
+  tickets,
   users,
 } from '../../src/db/schema/index.js';
 
@@ -17,9 +18,7 @@ type FixtureOptions = {
   status?: 'INVITED' | 'ACTIVE' | 'REVOKED';
 };
 
-export async function createTestIdentity(
-  options: FixtureOptions = {},
-) {
+export async function createTestIdentity(options: FixtureOptions = {}) {
   const uniqueId = randomUUID();
 
   const [organization] = await db
@@ -71,20 +70,20 @@ export async function createTestIdentity(
         .where(inArray(qrCodes.assetId, organizationAssets));
 
       await tx
+        .delete(tickets)
+        .where(eq(tickets.organizationId, organization.id));
+
+      await tx
         .delete(assetLocations)
         .where(inArray(assetLocations.assetId, organizationAssets));
 
-      await tx
-        .delete(assets)
-        .where(eq(assets.organizationId, organization.id));
+      await tx.delete(assets).where(eq(assets.organizationId, organization.id));
 
       await tx
         .delete(organizationMemberships)
         .where(eq(organizationMemberships.id, membership.id));
 
-      await tx
-        .delete(users)
-        .where(eq(users.id, user.id));
+      await tx.delete(users).where(eq(users.id, user.id));
 
       await tx
         .delete(organizations)
