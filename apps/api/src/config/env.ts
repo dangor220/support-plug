@@ -14,6 +14,8 @@ const envSchema = z.object({
   DATABASE_URL: z.string().url(),
   PORT: z.coerce.number().int().positive().default(3001),
   HOST: z.string().default('0.0.0.0'),
+  GUEST_MAGIC_LINK_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  GUEST_PENDING_SUBMISSION_TTL_SECONDS: z.coerce.number().int().positive().default(1800),
 });
 
 export const env = envSchema.parse(process.env);

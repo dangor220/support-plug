@@ -5,3 +5,7 @@ export * from './assets.js';
 export * from './asset-locations.js';
 export * from './qr-codes.js';
 export * from './tickets.js';
+export * from './guest-identities.js';
+export * from './pending-ticket-submissions.js';
+export * from './guest-auth-tokens.js';
+export * from './guest-sessions.js';
