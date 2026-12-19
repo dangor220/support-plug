@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   createTicket,
+  createTicketInTransaction,
   TicketCreationError,
 } from '../../../src/modules/tickets/tickets.service.js';
 
@@ -34,10 +35,10 @@ const activeContext: TicketContext = {
   location: 'Building A, Floor 2',
 };
 
-function createDependencies(
+function createOperations(
   context: TicketContext | null = activeContext,
 ) {
-  const operations = {
+  return {
     findTicketCreationContext: vi.fn().mockResolvedValue(context),
 
     insertTicket: vi.fn().mockResolvedValue({
@@ -48,6 +49,12 @@ function createDependencies(
       locationSnapshot: 'Building A, Floor 2',
     }),
   };
+}
+
+function createDependencies(
+  context: TicketContext | null = activeContext,
+) {
+  const operations = createOperations(context);
 
   const dependencies: CreateTicketDependencies = {
     transaction: (callback) => callback(operations),
@@ -58,6 +65,97 @@ function createDependencies(
     operations,
   };
 }
+
+describe('createTicketInTransaction', () => {
+  it('should create a ticket using the provided transaction operations', async () => {
+    const operations = createOperations();
+
+    const result = await createTicketInTransaction(
+      input,
+      operations,
+    );
+
+    expect(result.id).toBe('ticket-1');
+
+    expect(operations.findTicketCreationContext)
+      .toHaveBeenCalledWith(input.publicId);
+
+    expect(operations.insertTicket).toHaveBeenCalledWith({
+      organizationId: 'organization-1',
+      assetId: 'asset-1',
+      reporterName: input.reporterName,
+      reporterEmail: input.reporterEmail,
+      reporterPhone: input.reporterPhone,
+      description: input.description,
+      locationSnapshot: 'Building A, Floor 2',
+    });
+  });
+
+  it('should reject an unknown QR code', async () => {
+    const operations = createOperations(null);
+
+    await expect(
+      createTicketInTransaction(input, operations),
+    ).rejects.toMatchObject({
+      code: 'QR_NOT_FOUND',
+    });
+
+    expect(operations.insertTicket).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      name: 'inactive QR code',
+      context: { ...activeContext, qrStatus: 'INACTIVE' as const },
+    },
+    {
+      name: 'inactive asset',
+      context: {
+        ...activeContext,
+        assetLifecycleStatus: 'INACTIVE' as const,
+      },
+    },
+    {
+      name: 'archived asset',
+      context: {
+        ...activeContext,
+        assetLifecycleStatus: 'ARCHIVED' as const,
+      },
+    },
+    {
+      name: 'suspended organization',
+      context: {
+        ...activeContext,
+        organizationStatus: 'SUSPENDED' as const,
+      },
+    },
+  ])('should reject an unavailable resource: $name', async ({ context }) => {
+    const operations = createOperations(context);
+
+    await expect(
+      createTicketInTransaction(input, operations),
+    ).rejects.toMatchObject({
+      code: 'QR_UNAVAILABLE',
+    });
+
+    expect(operations.insertTicket).not.toHaveBeenCalled();
+  });
+
+  it('should preserve a null location snapshot', async () => {
+    const operations = createOperations({
+      ...activeContext,
+      location: null,
+    });
+
+    await createTicketInTransaction(input, operations);
+
+    expect(operations.insertTicket).toHaveBeenCalledWith(
+      expect.objectContaining({
+        locationSnapshot: null,
+      }),
+    );
+  });
+});
 
 describe('createTicket', () => {
   it('should create a ticket using the QR context', async () => {

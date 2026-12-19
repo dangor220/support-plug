@@ -11,6 +11,7 @@ import {
 
 import { assets } from './assets.js';
 import { organizations } from './organizations.js';
+import { guestIdentities } from './guest-identities.js';
 
 export const ticketStatusEnum = pgEnum('ticket_status', [
   'NEW',
@@ -46,6 +47,13 @@ export const tickets = pgTable(
     reporterEmail: varchar('reporter_email', {
       length: 320,
     }).notNull(),
+
+    guestIdentityId: uuid('guest_identity_id').references(
+      () => guestIdentities.id,
+      {
+        onDelete: 'set null',
+      },
+    ),
 
     reporterPhone: varchar('reporter_phone', {
       length: 32,
@@ -83,6 +91,11 @@ export const tickets = pgTable(
     index('tickets_organization_status_created_idx').on(
       table.organizationId,
       table.status,
+      table.createdAt,
+    ),
+
+    index('tickets_guest_identity_created_idx').on(
+      table.guestIdentityId,
       table.createdAt,
     ),
 
