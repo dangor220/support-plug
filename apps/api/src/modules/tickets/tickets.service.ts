@@ -5,7 +5,7 @@ import {
   insertTicket,
 } from './tickets.repository.js';
 
-type TicketOperations = {
+export type TicketCreationOperations = {
   findTicketCreationContext: (
     publicId: string,
   ) => ReturnType<typeof findTicketCreationContext>;
@@ -17,7 +17,7 @@ type TicketOperations = {
 
 export type CreateTicketDependencies = {
   transaction: <T>(
-    callback: (operations: TicketOperations) => Promise<T>,
+    callback: (operations: TicketCreationOperations) => Promise<T>,
   ) => Promise<T>;
 };
 
@@ -31,13 +31,46 @@ type CreateTicketInput = {
 
 export class TicketCreationError extends Error {
   constructor(
-    public readonly code:
-      | 'QR_NOT_FOUND'
-      | 'QR_UNAVAILABLE',
+    public readonly code: 'QR_NOT_FOUND' | 'QR_UNAVAILABLE',
   ) {
     super(code);
     this.name = 'TicketCreationError';
   }
+}
+
+/**
+ * Creates a ticket using operations bound to an existing transaction.
+ * Does not start or commit a transaction itself.
+ */
+export async function createTicketInTransaction(
+  input: CreateTicketInput,
+  operations: TicketCreationOperations,
+) {
+  const context = await operations.findTicketCreationContext(
+    input.publicId,
+  );
+
+  if (!context) {
+    throw new TicketCreationError('QR_NOT_FOUND');
+  }
+
+  if (
+    context.qrStatus !== 'ACTIVE' ||
+    context.assetLifecycleStatus !== 'ACTIVE' ||
+    context.organizationStatus !== 'ACTIVE'
+  ) {
+    throw new TicketCreationError('QR_UNAVAILABLE');
+  }
+
+  return operations.insertTicket({
+    organizationId: context.organizationId,
+    assetId: context.assetId,
+    reporterName: input.reporterName,
+    reporterEmail: input.reporterEmail,
+    reporterPhone: input.reporterPhone,
+    description: input.description,
+    locationSnapshot: context.location,
+  });
 }
 
 const defaultDependencies: CreateTicketDependencies = {
@@ -53,6 +86,9 @@ const defaultDependencies: CreateTicketDependencies = {
     ),
 };
 
+/**
+ * Creates a ticket in its own transaction.
+ */
 export async function createTicket(
   input: CreateTicketInput,
   overrides: Partial<CreateTicketDependencies> = {},
@@ -60,30 +96,7 @@ export async function createTicket(
   const transaction =
     overrides.transaction ?? defaultDependencies.transaction;
 
-  return transaction(async (operations) => {
-    const context =
-      await operations.findTicketCreationContext(input.publicId);
-
-    if (!context) {
-      throw new TicketCreationError('QR_NOT_FOUND');
-    }
-
-    if (
-      context.qrStatus !== 'ACTIVE' ||
-      context.assetLifecycleStatus !== 'ACTIVE' ||
-      context.organizationStatus !== 'ACTIVE'
-    ) {
-      throw new TicketCreationError('QR_UNAVAILABLE');
-    }
-
-    return operations.insertTicket({
-      organizationId: context.organizationId,
-      assetId: context.assetId,
-      reporterName: input.reporterName,
-      reporterEmail: input.reporterEmail,
-      reporterPhone: input.reporterPhone,
-      description: input.description,
-      locationSnapshot: context.location,
-    });
-  });
+  return transaction((operations) =>
+    createTicketInTransaction(input, operations),
+  );
 }
