@@ -19,6 +19,17 @@ describe('requestGuestAccess', () => {
       expiresAt: new Date(Date.now() + 30 * 60 * 1000),
       createdAt: new Date(),
     };
+    const resolvePublicQr = vi.fn(async () => ({
+      organization: {
+        name: 'Test Organization',
+      },
+      asset: {
+        name: 'Air Conditioner',
+        category: 'EQUIPMENT',
+        location: null,
+        operationalStatus: null,
+      },
+    }));
 
     const authToken = {
       id: 'auth-token-id',
@@ -43,15 +54,63 @@ describe('requestGuestAccess', () => {
       });
 
     return {
-      dependencies: { transaction },
+      dependencies: { transaction, resolvePublicQr },
       insertPendingSubmission,
       insertGuestAuthToken,
+      resolvePublicQr,
     };
   }
+  it('should reject unavailable QR before starting a transaction', async () => {
+    const transaction = vi.fn();
+    const resolvePublicQr = vi.fn(async () => {
+      throw new Error('QR_UNAVAILABLE');
+    });
+
+    await expect(
+      requestGuestAccess(
+        {
+          publicId: 'public-qr-id',
+          reporterName: 'John Doe',
+          reporterEmail: 'john@example.com',
+          description: 'Test request',
+        },
+        { transaction, resolvePublicQr },
+      ),
+    ).rejects.toThrow('QR_UNAVAILABLE');
+
+    expect(resolvePublicQr).toHaveBeenCalledOnce();
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it('should reject unknown QR before starting a transaction', async () => {
+    const transaction = vi.fn();
+    const resolvePublicQr = vi.fn(async () => {
+      throw new Error('QR_NOT_FOUND');
+    });
+
+    await expect(
+      requestGuestAccess(
+        {
+          publicId: 'unknown-qr',
+          reporterName: 'John Doe',
+          reporterEmail: 'john@example.com',
+          description: 'Test request',
+        },
+        { transaction, resolvePublicQr },
+      ),
+    ).rejects.toThrow('QR_NOT_FOUND');
+
+    expect(resolvePublicQr).toHaveBeenCalledOnce();
+    expect(transaction).not.toHaveBeenCalled();
+  });
 
   it('should normalize email and create a pending submission with a confirmation token', async () => {
-    const { dependencies, insertPendingSubmission, insertGuestAuthToken } =
-      createDependencies();
+    const {
+      dependencies,
+      insertPendingSubmission,
+      insertGuestAuthToken,
+      resolvePublicQr,
+    } = createDependencies();
 
     const result = await requestGuestAccess(
       {
@@ -64,6 +123,8 @@ describe('requestGuestAccess', () => {
       dependencies,
     );
 
+    expect(resolvePublicQr).toHaveBeenCalledWith('public-qr-id');
+    expect(resolvePublicQr).toHaveBeenCalledOnce();
     expect(result.pendingSubmissionId).toBe('pending-submission-id');
     expect(result.email).toBe('john.doe@example.com');
     expect(result.rawToken).toMatch(/^[A-Za-z0-9_-]+$/);
@@ -140,7 +201,18 @@ describe('requestGuestAccess', () => {
           reporterEmail: 'john@example.com',
           description: 'Test request',
         },
-        { transaction },
+        {
+          transaction,
+          resolvePublicQr: vi.fn(async () => ({
+            organization: { name: 'Test Organization' },
+            asset: {
+              name: 'Air Conditioner',
+              category: 'EQUIPMENT',
+              location: null,
+              operationalStatus: null,
+            },
+          })),
+        },
       ),
     ).rejects.toThrow('Token storage failed');
 

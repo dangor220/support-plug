@@ -1,6 +1,8 @@
 import { db } from '../../db/index.js';
 import { env } from '../../config/env.js';
 
+import { resolvePublicQr } from '../qr-codes/qr-resolution.service.js';
+
 import {
   generateAuthToken,
   hashAuthToken,
@@ -23,6 +25,10 @@ type GuestIdentityOperations = {
 };
 
 export type RequestGuestAccessDependencies = {
+  resolvePublicQr: (
+    publicId: string,
+  ) => ReturnType<typeof resolvePublicQr>;
+
   transaction: <T>(
     callback: (operations: GuestIdentityOperations) => Promise<T>,
   ) => Promise<T>;
@@ -37,6 +43,8 @@ type RequestGuestAccessInput = {
 };
 
 const defaultDependencies: RequestGuestAccessDependencies = {
+  resolvePublicQr: (publicId) => resolvePublicQr(db, publicId),
+
   transaction: (callback) =>
     db.transaction((tx) =>
       callback({
@@ -53,10 +61,16 @@ export async function requestGuestAccess(
   input: RequestGuestAccessInput,
   overrides: Partial<RequestGuestAccessDependencies> = {},
 ) {
+  const resolveQr =
+    overrides.resolvePublicQr ?? defaultDependencies.resolvePublicQr;
+
   const transaction =
     overrides.transaction ?? defaultDependencies.transaction;
 
   const email = normalizeEmail(input.reporterEmail);
+
+  await resolveQr(input.publicId);
+
   const rawToken = generateAuthToken();
   const tokenHash = hashAuthToken(rawToken);
 
